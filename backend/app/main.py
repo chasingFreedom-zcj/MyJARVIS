@@ -6,7 +6,6 @@ from app.core.logging import configure_logging
 from app.middleware.request_context import RequestContextMiddleware
 from app.routers.chat import router as chat_router
 from app.routers.conversation import router as conversation_router
-from app.routers.goal import router as goal_router
 from app.routers.health import router as health_router
 from app.routers.message import router as message_router
 
@@ -25,7 +24,6 @@ async def root():
     }
 
 
-app.include_router(goal_router)
 app.include_router(conversation_router)
 app.include_router(message_router)
 app.include_router(chat_router)

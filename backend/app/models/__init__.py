@@ -1,6 +1,13 @@
 from app.models.conversation import Conversation
-from app.models.goal import Goal
+from app.models.goal import Goal, GoalStatus
 from app.models.message import Message
+from app.models.plan import Plan, PlanStatus
+from app.models.plan_version import (
+    PlanVersion,
+    PlanVersionChangeType,
+    PlanVersionCreatedBy,
+    PlanVersionStatus,
+)
 from app.models.profile import UserProfile
 from app.models.profile_fact import ProfileFact, ProfileFactStatus
 from app.models.user import User, UserStatus
@@ -8,7 +15,14 @@ from app.models.user import User, UserStatus
 __all__ = [
     "Conversation",
     "Goal",
+    "GoalStatus",
     "Message",
+    "Plan",
+    "PlanStatus",
+    "PlanVersion",
+    "PlanVersionChangeType",
+    "PlanVersionCreatedBy",
+    "PlanVersionStatus",
     "ProfileFact",
     "ProfileFactStatus",
     "User",

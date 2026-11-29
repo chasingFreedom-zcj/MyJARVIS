@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 def test_validation_error_has_consistent_response_shape(
     client: TestClient,
 ) -> None:
-    response = client.get("/api/goals?limit=0")
+    response = client.get("/conversations/not-an-integer")
 
     assert response.status_code == 422
 

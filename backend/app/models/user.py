@@ -11,6 +11,8 @@ from app.db.base import Base
 from app.models.common import TimestampMixin, UUIDPrimaryKeyMixin
 
 if TYPE_CHECKING:
+    from app.models.goal import Goal
+    from app.models.plan import Plan
     from app.models.profile import UserProfile
     from app.models.profile_fact import ProfileFact
 
@@ -73,6 +75,16 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         passive_deletes=True,
     )
     profile_facts: Mapped[list[ProfileFact]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    goals: Mapped[list[Goal]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    plans: Mapped[list[Plan]] = relationship(
         back_populates="user",
         cascade="all, delete-orphan",
         passive_deletes=True,
