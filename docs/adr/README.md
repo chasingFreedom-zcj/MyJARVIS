@@ -14,6 +14,7 @@
 | [ADR-006](0006-background-jobs.md) | 使用 Celery Beat、Redis 和数据库任务状态处理后台任务 | Accepted |
 | [ADR-007](0007-pwa-frontend.md) | 使用 React + Vite 构建移动优先 PWA | Accepted |
 | [ADR-008](0008-deployment-and-providers.md) | 使用 Docker、Caddy 和可替换外部服务供应商 | Accepted |
+| [ADR-009](0009-general-domain-profile-and-task-granularity.md) | 核心领域模型保持通用，里程碑表示结果点，预计用时可选 | Accepted |
 
 ## ADR 状态
 

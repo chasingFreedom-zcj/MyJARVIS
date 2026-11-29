@@ -49,7 +49,7 @@
 | `Goal` | `ACTIVE`、`PAUSED`、`COMPLETED`、`CANCELLED` |
 | `Plan` | `DRAFT`、`ACTIVE`、`PAUSED`、`COMPLETED`、`CANCELLED` |
 | `PlanVersion` | `DRAFT`、`ACTIVE`、`SUPERSEDED`、`DISCARDED` |
-| `Milestone` | `NOT_STARTED`、`IN_PROGRESS`、`COMPLETED`、`CANCELLED` |
+| `Milestone` | 无独立生命周期状态；通过 `achieved_at` 表达未达到或已达到 |
 | `Task` | `TODO`、`IN_PROGRESS`、`BLOCKED`、`DONE`、`CANCELLED` |
 | `PlanChangeProposal` | `PENDING_APPROVAL`、`APPLIED`、`REJECTED`、`EXPIRED` |
 | `FollowUpSchedule` | `ACTIVE`、`PAUSED`、`COMPLETED`、`CANCELLED` |
@@ -204,30 +204,32 @@ LLM 负责寻找可能规律并说明支持证据；分数必须由确定性代�
 ```text
 旧生效版本 ACTIVE → SUPERSEDED
 新版本 DRAFT → ACTIVE
-Plan.current_version 指向新版本
+旧版本不再是 `ACTIVE`，新版本成为同一计划唯一的 `ACTIVE` 版本
 基于旧版本的其他待审批建议 EXPIRED
 ```
 
 一个计划最多只有一个 `ACTIVE` 版本。已生效版本不能重新激活或原地修改。
 
-## 9. Milestone 状态机
+## 9. Milestone 达成规则
 
-### 9.1 状态转换
+里程碑表示可验证的结果点，例如“减重 10 斤”或“完成可投递的求职项目”，不是执行过程。
 
-| 当前状态 | 命令或事件 | 触发者 | 前置条件 | 下一状态 | 副作用 |
-|---|---|---|---|---|---|
-| 无 | 计划生效并创建里程碑 | 系统 | 版本合法 | `NOT_STARTED` | 建立任务关系 |
-| `NOT_STARTED` | 任一有效任务开始或进度大于 0 | 系统 | 计划允许更新 | `IN_PROGRESS` | 更新阶段展示 |
-| `IN_PROGRESS` | 所有有效任务完成 | 系统 | 无未完成任务 | `COMPLETED` | 重新计算计划进度 |
-| `COMPLETED` | 用户明确重新打开任务 | 用户 | 修正记录有效 | `IN_PROGRESS` | 撤销阶段完成结果 |
-| 任意非取消状态 | 已批准计划变更取消该里程碑 | 系统 | 变更已应用 | `CANCELLED` | 保留任务历史 |
+### 9.1 结果语义
+
+| 当前事实 | 命令或事件 | 触发者 | 前置条件 | 结果 |
+|---|---|---|---|---|
+| `achieved_at IS NULL` | 成功标准已被真实证据满足 | 用户/系统 | 证据属于当前用户和计划，标准明确 | 写入 `achieved_at` |
+| `achieved_at IS NOT NULL` | 用户纠正错误达成记录 | 用户 | 修正理由和证据有效 | 清空 `achieved_at` |
 
 ### 9.2 规则
 
-- 里程碑状态主要由任务状态计算。
-- 任务受阻不自动产生独立的里程碑状态，只形成风险提示。
-- 阶段完成不等于目标完成。
-- 已取消的里程碑不能自动恢复。
+- 里程碑只有“未达到”和“已达到”两种业务语义。
+- 不保存 `NOT_STARTED`、`IN_PROGRESS` 或 `CANCELLED` 里程碑状态。
+- “未开始”“进行中”和任务完成数量属于派生展示，不是里程碑状态。
+- 任务关联是可选的；里程碑可以由多个任务推进，也可以由直接测量或用户确认达成。
+- 任务受阻只形成风险提示，不改变里程碑结果。
+- 计划版本删除或替换里程碑时，旧版本快照保留历史，不需要取消状态。
+- 里程碑达到不等于目标完成。
 
 ## 10. Task 状态机
 
@@ -240,7 +242,7 @@ Plan.current_version 指向新版本
 | `IN_PROGRESS` | 用户报告 0% | 用户 | 明确提交 | `TODO` | 追加 `TaskUpdate` |
 | `TODO` / `IN_PROGRESS` | 用户报告受阻 | 用户 | 有阻碍说明或明确选择 | `BLOCKED` | 保留当前进度并追加记录 |
 | `BLOCKED` | 用户恢复处理 | 用户 | 明确提交 | `TODO` / `IN_PROGRESS` | 追加恢复记录 |
-| 任意未完成状态 | 用户报告 100% | 用户 | 明确提交 | `DONE` | 进度变 100%，重算里程碑 |
+| 任意未完成状态 | 用户报告 100% | 用户 | 明确提交 | `DONE` | 进度变 100%，重新评估关联里程碑的成功标准 |
 | `DONE` | 用户纠正并重新打开 | 用户 | 明确提交 | `IN_PROGRESS` | 追加修正记录 |
 | 任意非终止状态 | 已批准计划变更删除任务 | 系统 | 变更已应用 | `CANCELLED` | 保留历史并重新计算进度 |
 
@@ -273,7 +275,7 @@ Plan.current_version 指向新版本
 - 新增、跳过或删除阶段。
 - 修改截止日期。
 - 修改每周投入时间。
-- 修改目标岗位或求职范围。
+- 修改目标范围或领域关键约束。
 - 减少、跳过或替换关键里程碑。
 
 以下变化可以作为低风险自动调整：
@@ -377,7 +379,7 @@ FollowUpSchedule 创建或进入 ACTIVE
 PlanChangeProposal → APPLIED
 旧 PlanVersion ACTIVE → SUPERSEDED
 新 PlanVersion DRAFT → ACTIVE
-Plan.current_version 指向新版本
+新版本成为同一计划唯一的 `ACTIVE` 版本
 基于旧版本的待审批建议 → EXPIRED
 ```
 
@@ -405,7 +407,7 @@ FollowUpSchedule PAUSED → ACTIVE
 CheckIn 创建
 TaskUpdate 追加
 Task 状态和进度更新
-Milestone 状态重新计算
+根据成功标准、任务和反馈重新评估 `Milestone.achieved_at`
 Plan 检查是否具备完成条件，但不自动完成
 ```
 
@@ -482,8 +484,8 @@ Proposal APPLIED
 
 1. 任务从 `TODO` 更新至 50% 后进入 `IN_PROGRESS`。
 2. 任务报告受阻后保留原进度并进入 `BLOCKED`。
-3. 所有任务完成后，里程碑自动进入 `COMPLETED`。
-4. 重新打开已完成任务后，里程碑回到 `IN_PROGRESS`。
+3. 所有必要任务完成且成功标准得到证据支持后，写入里程碑 `achieved_at`。
+4. 重新打开关键任务或撤销证据后，可以清空 `achieved_at`，但里程碑不能出现 `IN_PROGRESS` 状态。
 
 ### 17.4 画像洞察
 

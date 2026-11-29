@@ -1,6 +1,6 @@
 # MyJARVIS 项目实施计划
 
-> 状态：需求与架构规划阶段，尚未开始按本计划编码。
+> 状态：P1 工程基线已完成，P2 PostgreSQL 领域模型与 Alembic 迁移进行中。
 >
 > 目标岗位：AI 应用开发。
 >
@@ -251,11 +251,13 @@ P0 规格与契约
 核心数据结构：
 
 - `User`：账号主体和登录状态。
-- `UserProfile`：昵称、求职方向、经验、每周可投入时间等。
-- `Goal`：用户目标、截止日期和状态。
+- `UserProfile`：跨领域画像摘要；求职、健身等领域信息不得写死为字段。
+- `ProfileFact`：使用 `category + namespaced key + JSONB value` 保存可扩展画像事实、来源和确认历史。
+- `ProfileInsight` / `InsightEvidence`：保存候选个性化规律、证据方向和确定性评分记录。
+- `Goal`：用户目标、开放 `domain`、JSONB `constraints/context`、截止日期和状态。
 - `Plan` / `PlanVersion`：计划及每次调整的版本。
-- `Milestone`：阶段目标。
-- `Task`：具体任务、预计时长、截止时间和完成状态。
+- `Milestone`：可验证结果点，只通过 `achieved_at` 表达未达到或已达到。
+- `Task`：可独立执行和汇报的工作块；里程碑关联和预计时长均可选，完成标准必须明确。
 - `CheckIn`：用户反馈、完成内容、阻碍和可用时间变化。
 - `PlanChangeProposal`：自动调整或待审批的变更方案。
 - `Review`：周复盘及下一周计划。
@@ -270,6 +272,7 @@ P0 规格与契约
 - 所有业务数据显式关联 `user_id`。
 - 时间统一使用带时区的 UTC 时间，展示时转换为用户时区。
 - 建立外键、唯一约束、索引和级联规则。
+- 核心领域模型遵循 [ADR-009](docs/adr/0009-general-domain-profile-and-task-granularity.md)：画像和 Goal 领域保持开放，里程碑是结果点，预计用时可选。
 - 计划版本不可被静默覆盖，调整必须产生新版本或变更记录。
 - 修复个人档案缺失迁移，移除数据库初始化中的 `create_all`，只由 Alembic 管理结构。
 - 提供开发种子数据和测试工厂。
@@ -571,12 +574,21 @@ P0 规格与契约
 - 完整流程在 iPhone PWA 上可以稳定演示。
 - 测试、日志、权限和部署都可运行。
 
-## 9. 开始编码前需要确认
+## 9. 技术与产品决策状态
 
-1. 是否把数据库引擎从 MySQL 切换到 PostgreSQL。
-2. 是否采用邮箱密码作为 MVP 的主要认证方式。
-3. 搜索服务选择 Tavily、Brave Search、Bing 或其他供应商。
-4. 邮件和 Web Push 的具体供应商。
-5. 最终部署方式和域名。
+已确认：
 
-确认这些选择后，从 P0 的详细规格和 P1 的工程基线开始实施。
+1. 数据库从 MySQL 切换到 PostgreSQL；旧 MySQL 测试数据不迁移，使用全新迁移链。
+2. `UserProfile` 保持通用，领域信息进入 `ProfileFact`，不按领域新增核心画像字段。
+3. `Goal.domain` 使用开放 slug；未知领域允许创建，模板不能成为封闭枚举。
+4. 里程碑表示结果点，不保存“未开始”“进行中”等生命周期状态。
+5. `Task.estimated_minutes` 可为空；`Task.completion_criteria` 必须明确。
+6. 每日重复活动通过持续任务和多次 `CheckIn` 累积证据，不拆成大量每日任务。
+7. 用户时区使用有效 IANA 标识；中国标准时间使用 `Asia/Shanghai`。
+
+仍需确认：
+
+1. 是否采用邮箱密码作为 MVP 的主要认证方式。
+2. 搜索服务选择 Tavily、Brave Search、Bing 或其他供应商。
+3. 邮件和 Web Push 的具体供应商。
+4. 最终部署方式和域名。
