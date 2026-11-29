@@ -12,6 +12,11 @@ from app.models.plan_version import (
 from app.models.profile import UserProfile
 from app.models.profile_fact import ProfileFact, ProfileFactStatus
 from app.models.task import Task, TaskStatus
+from app.models.task_dependency import (
+    DependencyCreatedBy,
+    DependencyType,
+    TaskDependency,
+)
 from app.models.user import User, UserStatus
 
 __all__ = [
@@ -33,4 +38,7 @@ __all__ = [
     "Milestone",
     "Task",
     "TaskStatus",
+    "DependencyCreatedBy",
+    "DependencyType",
+    "TaskDependency",
 ]
