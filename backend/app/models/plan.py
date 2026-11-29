@@ -21,7 +21,9 @@ from app.models.common import TimestampMixin, UUIDPrimaryKeyMixin
 from app.models.goal import Goal
 
 if TYPE_CHECKING:
+    from app.models.milestone import Milestone
     from app.models.plan_version import PlanVersion
+    from app.models.task import Task
     from app.models.user import User
 
 
@@ -70,7 +72,7 @@ class Plan(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=False,
     )
     status: Mapped[PlanStatus] = mapped_column(
-        String(200),
+        String(20),
         nullable=False,
         default=PlanStatus.DRAFT,
         server_default=PlanStatus.DRAFT.value,
@@ -79,6 +81,16 @@ class Plan(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     user: Mapped[User] = relationship(back_populates="plans")
     goal: Mapped[Goal] = relationship(back_populates="plans")
     versions: Mapped[list[PlanVersion]] = relationship(
+        back_populates="plan",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    milestones: Mapped[list[Milestone]] = relationship(
+        back_populates="plan",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    tasks: Mapped[list[Task]] = relationship(
         back_populates="plan",
         cascade="all, delete-orphan",
         passive_deletes=True,
