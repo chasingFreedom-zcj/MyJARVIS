@@ -1,39 +1,37 @@
-from datetime import datetime
+from __future__ import annotations
 
-from sqlalchemy import DateTime, String, Text, func
-from sqlalchemy.orm import Mapped, mapped_column
+from uuid import UUID
+
+from sqlalchemy import CheckConstraint, ForeignKey, Integer, String, Text, Uuid, text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+from app.models.common import TimestampMixin
+from app.models.user import User
 
 
-class UserProfile(Base):
+class UserProfile(TimestampMixin, Base):
     __tablename__ = "user_profiles"
+    __table_args__ = (CheckConstraint("revision >= 1", name="revision_positive"),)
 
-    id: Mapped[int] = mapped_column(primary_key=True, index=True)
-    nickname: Mapped[str] = mapped_column(
-        String(50),
-        index=False,
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        primary_key=True,
     )
-    age: Mapped[int | None] = mapped_column(nullable=True)
-    gender: Mapped[str | None] = mapped_column(String(20), nullable=True)
-    career_stage: Mapped[str | None] = mapped_column(
-        String(50),
+    headline: Mapped[str | None] = mapped_column(
+        String(100),
         nullable=True,
     )
-    main_goal: Mapped[str | None] = mapped_column(
+    summary: Mapped[str | None] = mapped_column(
         Text,
         nullable=True,
     )
-
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime,
-        server_default=func.now(),
+    revision: Mapped[int] = mapped_column(
+        Integer,
         nullable=False,
+        default=1,
+        server_default=text("1"),
     )
 
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime,
-        server_default=func.now(),
-        onupdate=func.now(),
-        nullable=False,
-    )
+    user: Mapped[User] = relationship(back_populates="profile")

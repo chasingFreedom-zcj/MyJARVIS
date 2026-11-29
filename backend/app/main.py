@@ -9,7 +9,6 @@ from app.routers.conversation import router as conversation_router
 from app.routers.goal import router as goal_router
 from app.routers.health import router as health_router
 from app.routers.message import router as message_router
-from app.routers.profiles import router as profile_router
 
 configure_logging(settings.log_level)
 
@@ -26,10 +25,8 @@ async def root():
     }
 
 
-app.include_router(profile_router)
 app.include_router(goal_router)
 app.include_router(conversation_router)
 app.include_router(message_router)
 app.include_router(chat_router)
 app.include_router(health_router)
-app.include_router(profile_router)
