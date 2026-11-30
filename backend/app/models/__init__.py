@@ -4,6 +4,12 @@ from app.models.goal import Goal, GoalStatus
 from app.models.message import Message
 from app.models.milestone import Milestone
 from app.models.plan import Plan, PlanStatus
+from app.models.plan_change_proposal import (
+    PlanChangeCreatedBy,
+    PlanChangeProposal,
+    PlanChangeProposalStatus,
+    PlanChangeRiskLevel,
+)
 from app.models.plan_version import (
     PlanVersion,
     PlanVersionChangeType,
@@ -12,6 +18,7 @@ from app.models.plan_version import (
 )
 from app.models.profile import UserProfile
 from app.models.profile_fact import ProfileFact, ProfileFactStatus
+from app.models.review import Review, ReviewCreatedBy, ReviewStatus
 from app.models.task import Task, TaskStatus
 from app.models.task_dependency import (
     DependencyCreatedBy,
@@ -46,4 +53,11 @@ __all__ = [
     "CheckIn",
     "ReportedTaskStatus",
     "TaskUpdate",
+    "PlanChangeCreatedBy",
+    "PlanChangeProposal",
+    "PlanChangeProposalStatus",
+    "PlanChangeRiskLevel",
+    "Review",
+    "ReviewCreatedBy",
+    "ReviewStatus",
 ]

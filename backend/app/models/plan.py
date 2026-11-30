@@ -23,7 +23,9 @@ from app.models.goal import Goal
 if TYPE_CHECKING:
     from app.models.check_in import CheckIn
     from app.models.milestone import Milestone
+    from app.models.plan_change_proposal import PlanChangeProposal
     from app.models.plan_version import PlanVersion
+    from app.models.review import Review
     from app.models.task import Task
     from app.models.user import User
 
@@ -97,6 +99,16 @@ class Plan(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         passive_deletes=True,
     )
     check_ins: Mapped[list[CheckIn]] = relationship(
+        back_populates="plan",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    change_proposals: Mapped[list[PlanChangeProposal]] = relationship(
+        back_populates="plan",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    reviews: Mapped[list[Review]] = relationship(
         back_populates="plan",
         cascade="all, delete-orphan",
         passive_deletes=True,
