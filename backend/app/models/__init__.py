@@ -1,3 +1,4 @@
+from app.models.check_in import CheckIn
 from app.models.conversation import Conversation
 from app.models.goal import Goal, GoalStatus
 from app.models.message import Message
@@ -17,6 +18,7 @@ from app.models.task_dependency import (
     DependencyType,
     TaskDependency,
 )
+from app.models.task_update import ReportedTaskStatus, TaskUpdate
 from app.models.user import User, UserStatus
 
 __all__ = [
@@ -41,4 +43,7 @@ __all__ = [
     "DependencyCreatedBy",
     "DependencyType",
     "TaskDependency",
+    "CheckIn",
+    "ReportedTaskStatus",
+    "TaskUpdate",
 ]

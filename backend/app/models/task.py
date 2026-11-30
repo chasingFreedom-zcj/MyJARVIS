@@ -25,6 +25,7 @@ from app.models.common import TimestampMixin, UUIDPrimaryKeyMixin
 if TYPE_CHECKING:
     from app.models.milestone import Milestone
     from app.models.plan import Plan
+    from app.models.task_update import TaskUpdate
 
 
 class TaskStatus(StrEnum):
@@ -134,4 +135,8 @@ class Task(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     plan: Mapped[Plan] = relationship(back_populates="tasks")
     milestone: Mapped[Milestone | None] = relationship(
         back_populates="tasks",
+    )
+    updates: Mapped[list[TaskUpdate]] = relationship(
+        back_populates="task",
+        passive_deletes=True,
     )

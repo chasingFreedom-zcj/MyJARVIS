@@ -21,6 +21,7 @@ from app.models.common import TimestampMixin, UUIDPrimaryKeyMixin
 from app.models.goal import Goal
 
 if TYPE_CHECKING:
+    from app.models.check_in import CheckIn
     from app.models.milestone import Milestone
     from app.models.plan_version import PlanVersion
     from app.models.task import Task
@@ -91,6 +92,11 @@ class Plan(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         passive_deletes=True,
     )
     tasks: Mapped[list[Task]] = relationship(
+        back_populates="plan",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    check_ins: Mapped[list[CheckIn]] = relationship(
         back_populates="plan",
         cascade="all, delete-orphan",
         passive_deletes=True,
