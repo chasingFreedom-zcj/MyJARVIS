@@ -1,6 +1,10 @@
 from app.models.check_in import CheckIn
 from app.models.conversation import Conversation
 from app.models.goal import Goal, GoalStatus
+from app.models.insight_evidence import (
+    InsightEvidence,
+    InsightEvidenceDirection,
+)
 from app.models.message import Message
 from app.models.milestone import Milestone
 from app.models.plan import Plan, PlanStatus
@@ -18,6 +22,10 @@ from app.models.plan_version import (
 )
 from app.models.profile import UserProfile
 from app.models.profile_fact import ProfileFact, ProfileFactStatus
+from app.models.profile_insight import (
+    ProfileInsight,
+    ProfileInsightStatus,
+)
 from app.models.review import Review, ReviewCreatedBy, ReviewStatus
 from app.models.task import Task, TaskStatus
 from app.models.task_dependency import (
@@ -60,4 +68,8 @@ __all__ = [
     "Review",
     "ReviewCreatedBy",
     "ReviewStatus",
+    "InsightEvidence",
+    "InsightEvidenceDirection",
+    "ProfileInsight",
+    "ProfileInsightStatus",
 ]

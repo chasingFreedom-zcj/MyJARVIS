@@ -53,6 +53,11 @@ class Review(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "idempotency_key",
             name="uq_reviews_user_idempotency",
         ),
+        UniqueConstraint(
+            "id",
+            "user_id",
+            name="uq_reviews_id_user",
+        ),
         ForeignKeyConstraint(
             ["plan_id", "user_id"],
             ["plans.id", "plans.user_id"],

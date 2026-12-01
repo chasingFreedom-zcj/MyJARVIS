@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from app.models.plan import Plan
     from app.models.profile import UserProfile
     from app.models.profile_fact import ProfileFact
+    from app.models.profile_insight import ProfileInsight
 
 
 class UserStatus(StrEnum):
@@ -89,4 +90,9 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
         overlaps="goal,plans",
+    )
+    profile_insights: Mapped[list[ProfileInsight]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
     )

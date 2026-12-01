@@ -5,7 +5,16 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, Uuid, text
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    String,
+    UniqueConstraint,
+    Uuid,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -27,6 +36,11 @@ class ProfileFactStatus(StrEnum):
 class ProfileFact(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "profile_facts"
     __table_args__ = (
+        UniqueConstraint(
+            "id",
+            "user_id",
+            name="uq_profile_facts_id_user",
+        ),
         CheckConstraint(
             "status IN ('pending_confirmation', 'confirmed', 'rejected','superseded', 'deleted')",
             name="status_values",
