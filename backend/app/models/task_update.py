@@ -116,5 +116,11 @@ class TaskUpdate(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
         nullable=True,
     )
 
-    check_in: Mapped[CheckIn] = relationship(back_populates="task_updates")
-    task: Mapped[Task] = relationship(back_populates="updates")
+    check_in: Mapped[CheckIn] = relationship(
+        back_populates="task_updates",
+        overlaps="updates",
+    )
+    task: Mapped[Task] = relationship(
+        back_populates="updates",
+        overlaps="check_in,task_updates",
+    )

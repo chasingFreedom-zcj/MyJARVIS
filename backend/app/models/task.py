@@ -132,11 +132,16 @@ class Task(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=True,
     )
 
-    plan: Mapped[Plan] = relationship(back_populates="tasks")
+    plan: Mapped[Plan] = relationship(
+        back_populates="tasks",
+        overlaps="tasks",
+    )
     milestone: Mapped[Milestone | None] = relationship(
         back_populates="tasks",
+        overlaps="plan,tasks",
     )
     updates: Mapped[list[TaskUpdate]] = relationship(
         back_populates="task",
         passive_deletes=True,
+        overlaps="task_updates",
     )

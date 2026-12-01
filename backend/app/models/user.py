@@ -88,4 +88,5 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         back_populates="user",
         cascade="all, delete-orphan",
         passive_deletes=True,
+        overlaps="goal,plans",
     )

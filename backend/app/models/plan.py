@@ -81,8 +81,14 @@ class Plan(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         server_default=PlanStatus.DRAFT.value,
     )
 
-    user: Mapped[User] = relationship(back_populates="plans")
-    goal: Mapped[Goal] = relationship(back_populates="plans")
+    user: Mapped[User] = relationship(
+        back_populates="plans",
+        overlaps="plans",
+    )
+    goal: Mapped[Goal] = relationship(
+        back_populates="plans",
+        overlaps="user",
+    )
     versions: Mapped[list[PlanVersion]] = relationship(
         back_populates="plan",
         cascade="all, delete-orphan",
@@ -97,6 +103,7 @@ class Plan(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         back_populates="plan",
         cascade="all, delete-orphan",
         passive_deletes=True,
+        overlaps="tasks",
     )
     check_ins: Mapped[list[CheckIn]] = relationship(
         back_populates="plan",
