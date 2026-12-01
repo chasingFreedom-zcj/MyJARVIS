@@ -1,34 +1,62 @@
-from datetime import datetime
+from __future__ import annotations
 
-from sqlalchemy import DateTime, Integer, String, func
+from typing import TYPE_CHECKING
+from uuid import UUID
+
+from sqlalchemy import (
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    String,
+    UniqueConstraint,
+    Uuid,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+from app.models.common import TimestampMixin, UUIDPrimaryKeyMixin
+
+if TYPE_CHECKING:
+    from app.models.message import Message
+    from app.models.user import User
 
 
-class Conversation(Base):
+class Conversation(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "conversations"
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
-
-    user_id: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
-
-    title: Mapped[str] = mapped_column(String(200), nullable=False, default="新对话")
-
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime, nullable=False, server_default=func.now()
+    __table_args__ = (
+        UniqueConstraint(
+            "id",
+            "user_id",
+            name="uq_conversations_id_user",
+        ),
+        ForeignKeyConstraint(
+            ["goal_id", "user_id"],
+            ["goals.id", "goals.user_id"],
+            name="fk_conversations_goal_user",
+            ondelete="RESTRICT",
+        ),
+        Index("ix_conversations_user_updated", "user_id", "updated_at"),
     )
 
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime,
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
-        server_default=func.now(),
-        onupdate=func.now(),
+    )
+    goal_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        nullable=True,
+    )
+    title: Mapped[str] = mapped_column(
+        String(200),
+        nullable=False,
+        default="新对话",
     )
 
-    messages: Mapped[list] = relationship(
-        "Message",
+    user: Mapped[User] = relationship(back_populates="conversations")
+    messages: Mapped[list[Message]] = relationship(
         back_populates="conversation",
         cascade="all, delete-orphan",
-        order_by="Message.created_at",
+        passive_deletes=True,
+        order_by="Message.sequence_number",
     )

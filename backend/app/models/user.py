@@ -11,6 +11,7 @@ from app.db.base import Base
 from app.models.common import TimestampMixin, UUIDPrimaryKeyMixin
 
 if TYPE_CHECKING:
+    from app.models.conversation import Conversation
     from app.models.goal import Goal
     from app.models.plan import Plan
     from app.models.profile import UserProfile
@@ -92,6 +93,11 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         overlaps="goal,plans",
     )
     profile_insights: Mapped[list[ProfileInsight]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    conversations: Mapped[list[Conversation]] = relationship(
         back_populates="user",
         cascade="all, delete-orphan",
         passive_deletes=True,
