@@ -1,4 +1,5 @@
 from app.models.agent_run import AgentRun, AgentRunStatus
+from app.models.auth_session import AuthSession, AuthSessionStatus
 from app.models.check_in import CheckIn
 from app.models.conversation import Conversation
 from app.models.goal import Goal, GoalStatus
@@ -80,4 +81,6 @@ __all__ = [
     "Source",
     "ToolCall",
     "ToolCallStatus",
+    "AuthSession",
+    "AuthSessionStatus",
 ]
