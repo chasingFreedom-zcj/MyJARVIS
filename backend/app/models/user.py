@@ -14,6 +14,7 @@ from app.models.common import TimestampMixin, UUIDPrimaryKeyMixin
 if TYPE_CHECKING:
     from app.models.conversation import Conversation
     from app.models.goal import Goal
+    from app.models.notification_endpoint import NotificationEndpoint
     from app.models.plan import Plan
     from app.models.profile import UserProfile
     from app.models.profile_fact import ProfileFact
@@ -104,6 +105,11 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         passive_deletes=True,
     )
     auth_sessions: Mapped[list[AuthSession]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    notification_endpoints: Mapped[list[NotificationEndpoint]] = relationship(
         back_populates="user",
         cascade="all, delete-orphan",
         passive_deletes=True,

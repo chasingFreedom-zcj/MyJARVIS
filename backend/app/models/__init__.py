@@ -2,6 +2,10 @@ from app.models.agent_run import AgentRun, AgentRunStatus
 from app.models.auth_session import AuthSession, AuthSessionStatus
 from app.models.check_in import CheckIn
 from app.models.conversation import Conversation
+from app.models.follow_up_schedule import (
+    FollowUpSchedule,
+    FollowUpScheduleStatus,
+)
 from app.models.goal import Goal, GoalStatus
 from app.models.insight_evidence import (
     InsightEvidence,
@@ -9,6 +13,10 @@ from app.models.insight_evidence import (
 )
 from app.models.message import Message
 from app.models.milestone import Milestone
+from app.models.notification_endpoint import (
+    NotificationEndpoint,
+    NotificationEndpointStatus,
+)
 from app.models.plan import Plan, PlanStatus
 from app.models.plan_change_proposal import (
     PlanChangeCreatedBy,
@@ -83,4 +91,8 @@ __all__ = [
     "ToolCallStatus",
     "AuthSession",
     "AuthSessionStatus",
+    "FollowUpSchedule",
+    "FollowUpScheduleStatus",
+    "NotificationEndpoint",
+    "NotificationEndpointStatus",
 ]
