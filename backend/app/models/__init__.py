@@ -1,3 +1,4 @@
+from app.models.agent_run import AgentRun, AgentRunStatus
 from app.models.check_in import CheckIn
 from app.models.conversation import Conversation
 from app.models.goal import Goal, GoalStatus
@@ -27,6 +28,7 @@ from app.models.profile_insight import (
     ProfileInsightStatus,
 )
 from app.models.review import Review, ReviewCreatedBy, ReviewStatus
+from app.models.source import Source
 from app.models.task import Task, TaskStatus
 from app.models.task_dependency import (
     DependencyCreatedBy,
@@ -34,6 +36,7 @@ from app.models.task_dependency import (
     TaskDependency,
 )
 from app.models.task_update import ReportedTaskStatus, TaskUpdate
+from app.models.tool_call import ToolCall, ToolCallStatus
 from app.models.user import User, UserStatus
 
 __all__ = [
@@ -72,4 +75,9 @@ __all__ = [
     "InsightEvidenceDirection",
     "ProfileInsight",
     "ProfileInsightStatus",
+    "AgentRun",
+    "AgentRunStatus",
+    "Source",
+    "ToolCall",
+    "ToolCallStatus",
 ]

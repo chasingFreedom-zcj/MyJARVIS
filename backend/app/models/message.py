@@ -55,6 +55,12 @@ class Message(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
             name="fk_messages_conversation_user",
             ondelete="CASCADE",
         ),
+        ForeignKeyConstraint(
+            ["agent_run_id", "user_id"],
+            ["agent_runs.id", "agent_runs.user_id"],
+            name="fk_messages_agent_run_user",
+            ondelete="RESTRICT",
+        ),
         CheckConstraint(
             "role IN ('system', 'user', 'assistant', 'tool')",
             name="role_values",
@@ -68,6 +74,7 @@ class Message(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
             name="content_not_empty",
         ),
         Index("ix_messages_conversation_created", "conversation_id", "created_at"),
+        Index("ix_messages_agent_run", "agent_run_id"),
     )
 
     user_id: Mapped[UUID] = mapped_column(
@@ -78,6 +85,10 @@ class Message(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     conversation_id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True),
         nullable=False,
+    )
+    agent_run_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        nullable=True,
     )
     sequence_number: Mapped[int] = mapped_column(
         Integer,

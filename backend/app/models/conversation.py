@@ -17,6 +17,7 @@ from app.db.base import Base
 from app.models.common import TimestampMixin, UUIDPrimaryKeyMixin
 
 if TYPE_CHECKING:
+    from app.models.agent_run import AgentRun
     from app.models.message import Message
     from app.models.user import User
 
@@ -59,4 +60,9 @@ class Conversation(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
         order_by="Message.sequence_number",
+    )
+    agent_runs: Mapped[list[AgentRun]] = relationship(
+        back_populates="conversation",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
     )
