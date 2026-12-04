@@ -78,7 +78,7 @@ class DeliveryAttempt(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
             name="failed_error_code_required",
         ),
         Index(
-            "ix_delivery_attempts_jo_created",
+            "ix_delivery_attempts_job_created",
             "notification_job_id",
             "created_at",
         ),

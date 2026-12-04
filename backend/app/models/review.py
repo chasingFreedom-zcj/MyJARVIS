@@ -61,7 +61,7 @@ class Review(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ForeignKeyConstraint(
             ["plan_id", "user_id"],
             ["plans.id", "plans.user_id"],
-            name="fk_revires_plan_user",
+            name="fk_reviews_plan_user",
             ondelete="CASCADE",
         ),
         ForeignKeyConstraint(
@@ -79,11 +79,11 @@ class Review(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             name="status_values",
         ),
         CheckConstraint(
-            "created_at IN ('user', 'system')",
+            "created_by IN ('user', 'system')",
             name="created_by_values",
         ),
         CheckConstraint(
-            "status <> 'ready', OR content IS NOT NULL",
+            "status <> 'ready' OR content IS NOT NULL",
             name="ready_content_required",
         ),
         CheckConstraint(
@@ -91,7 +91,7 @@ class Review(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             name="failed_reason_required",
         ),
         Index("ix_reviews_plan_period", "plan_id", "period_start"),
-        Index("ix_revirews_user_status", "user_id", "status"),
+        Index("ix_reviews_user_status", "user_id", "status"),
     )
 
     user_id: Mapped[UUID] = mapped_column(

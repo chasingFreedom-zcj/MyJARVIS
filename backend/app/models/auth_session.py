@@ -70,6 +70,10 @@ class AuthSession(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ),
         CheckConstraint(
             "status <> 'active' OR revoked_at IS NULL",
+            name="active_session_not_revoked",
+        ),
+        CheckConstraint(
+            "status <> 'revoked' OR revoked_at IS NOT NULL",
             name="revoked_time_required",
         ),
         Index("ix_auth_sessions_user_status", "user_id", "status"),
