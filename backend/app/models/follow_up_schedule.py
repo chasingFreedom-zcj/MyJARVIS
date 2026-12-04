@@ -56,6 +56,22 @@ class FollowUpSchedule(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "jsonb_typeof(cadence) = 'object'",
             name="active_schedule_due_time_required",
         ),
+        CheckConstraint(
+            "jsonb_typeof(quiet_hours) = 'object'",
+            name="quiet_hours_is_object",
+        ),
+        CheckConstraint(
+            "jsonb_typeof(fallback_channels) = 'array'",
+            name="fallback_channels_is_array",
+        ),
+        CheckConstraint(
+            "length(timezone) > 0",
+            name="timezone_not_empty",
+        ),
+        CheckConstraint(
+            "status <> 'active' R next_due_at IS NOT NULL",
+            name="active_schedule_due_time_required",
+        ),
         Index("ix_follow_up_schedules_plan_status", "plan_id", "status"),
         Index("ix_follow_up_schedules_due", "status", "next_due_at"),
     )
@@ -88,7 +104,7 @@ class FollowUpSchedule(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         String(32),
         nullable=False,
     )
-    fallback_channel: Mapped[str] = mapped_column(
+    fallback_channel: Mapped[list[str]] = mapped_column(
         JSONB,
         nullable=False,
         default=list,

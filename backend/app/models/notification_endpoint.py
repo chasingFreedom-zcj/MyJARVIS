@@ -63,6 +63,10 @@ class NotificationEndpoint(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ),
         CheckConstraint(
             "status <> 'active' OR revoked_at IS NULL",
+            name="active_endpoint_not_revoked",
+        ),
+        CheckConstraint(
+            "status <> 'active' OR revoked_at IS NOT NULL",
             name="revoked_time_required",
         ),
         Index("ix_notification_endpoints_user_status", "user_id", "status"),
