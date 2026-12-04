@@ -23,6 +23,7 @@ from app.db.base import Base
 from app.models.common import TimestampMixin, UUIDPrimaryKeyMixin
 
 if TYPE_CHECKING:
+    from app.models.notification_job import NotificationJob
     from app.models.plan import Plan
 
 
@@ -132,3 +133,8 @@ class FollowUpSchedule(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
 
     plan: Mapped[Plan] = relationship(back_populates="follow_up_schedules")
+    notification_jobs: Mapped[list[NotificationJob]] = relationship(
+        back_populates="schedule",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
