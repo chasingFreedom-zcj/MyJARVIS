@@ -109,12 +109,14 @@ async def verify_cross_user_plan() -> None:
         user_b, _ = await make_user(connection)
         goal_a = await make_goal(connection, user_a)
 
-        await insert(Plan).values(
-            id=uuid4(),
-            user_id=user_b,
-            goal_id=goal_a,
-            title="跨用户计划",
-            status="draft",
+        await connection.execute(
+            insert(Plan).values(
+                id=uuid4(),
+                user_id=user_b,
+                goal_id=goal_a,
+                title="跨用户计划",
+                status="draft",
+            )
         )
 
     await expect_constraint_violation(
