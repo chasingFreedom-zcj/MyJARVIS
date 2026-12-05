@@ -1,12 +1,26 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from datetime import UTC, datetime
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.db.session import get_database
-from app.schemas.auth import RegisterRequest, UserPublic
+from app.schemas.auth import (
+    LoginRequest,
+    LoginResponse,
+    RegisterRequest,
+    UserPublic,
+)
+from app.services.login import InvalidCredentialsError, authenticate_user
 from app.services.registration import (
     EmailAlreadyRegisteredError,
     register_user_account,
+)
+from app.services.tokens import (
+    ACCESS_COOKIE_NAME,
+    CSRF_COOKIE_NAME,
+    REFRESH_COOKIE_NAME,
 )
 
 router = APIRouter(prefix="/api/v1/auth", tags=["Authentication"])
@@ -39,3 +53,66 @@ async def register(
 
     await db.refresh(user)
     return user
+
+
+@router.post(
+    "/login",
+    response_model=LoginResponse,
+)
+async def login(
+    data: LoginRequest,
+    request: Request,
+    response: Response,
+    db: AsyncSession = Depends(get_database),
+):
+    try:
+        result = await authenticate_user(
+            db,
+            data,
+            ip_address=request.client.host if request.client else None,
+            user_agent=request.headers.get("user-agent"),
+        )
+        await db.commit()
+    except InvalidCredentialsError as exc:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="邮箱或密码错误",
+        ) from exc
+
+    now = datetime.now(UTC)
+    access_max_age = int((result.access_expires_at - now).total_seconds())
+    refresh_max_age = int((result.refresh_expires_at - now).total_seconds())
+
+    response.set_cookie(
+        key=ACCESS_COOKIE_NAME,
+        value=result.access_token,
+        max_age=access_max_age,
+        httponly=True,
+        secure=settings.cookie_secure,
+        samesite="lax",
+        path="/",
+    )
+    response.set_cookie(
+        key=REFRESH_COOKIE_NAME,
+        value=result.refresh_token,
+        max_age=refresh_max_age,
+        httponly=True,
+        secure=settings.cookie_secure,
+        samesite="lax",
+        path="/api/v1/auth",
+    )
+    response.set_cookie(
+        key=CSRF_COOKIE_NAME,
+        value=result.csrf_token,
+        max_age=refresh_max_age,
+        httponly=False,
+        secure=settings.cookie_secure,
+        samesite="lax",
+        path="/",
+    )
+
+    return LoginResponse(
+        user=result.user,
+        access_token_expires_at=result.access_expires_at,
+    )

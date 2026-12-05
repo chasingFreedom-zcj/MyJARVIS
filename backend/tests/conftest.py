@@ -14,6 +14,12 @@ os.environ.setdefault(
     "redis://127.0.0.1:6379/0",
 )
 
+
+os.environ.setdefault(
+    "JWT_SECRET_KEY",
+    "test-only-jwt-secret-that-is-not-used-outside-tests",
+)
+
 from app.db.session import AsyncSessionLocal, engine
 from app.main import app
 
