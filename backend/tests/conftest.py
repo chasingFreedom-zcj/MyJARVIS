@@ -14,7 +14,7 @@ os.environ.setdefault(
     "redis://127.0.0.1:6379/0",
 )
 
-from app.db.session import AsyncSessionLocal
+from app.db.session import AsyncSessionLocal, engine
 from app.main import app
 
 
@@ -31,4 +31,7 @@ async def db_session() -> AsyncGenerator[AsyncSession, None]:
         try:
             yield session
         finally:
-            await transaction.rollback()
+            try:
+                await transaction.rollback()
+            finally:
+                await engine.dispose()
