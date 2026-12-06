@@ -6,13 +6,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.db.session import get_database
+from app.dependencies.auth import require_csrf
 from app.schemas.auth import (
     LoginRequest,
     LoginResponse,
     RegisterRequest,
     UserPublic,
 )
+from app.services.auth_context import AuthContext
 from app.services.login import InvalidCredentialsError, authenticate_user
+from app.services.logout import revoke_auth_session
 from app.services.registration import (
     EmailAlreadyRegisteredError,
     register_user_account,
@@ -115,4 +118,40 @@ async def login(
     return LoginResponse(
         user=result.user,
         access_token_expires_at=result.access_expires_at,
+    )
+
+
+@router.post(
+    "/logout",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def logout(
+    response: Response,
+    db: AsyncSession = Depends(get_database),
+    context: AuthContext = Depends(require_csrf),
+) -> None:
+    try:
+        await revoke_auth_session(db, context.auth_session)
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        raise
+
+    response.delete_cookie(
+        ACCESS_COOKIE_NAME,
+        path="/",
+        secure=settings.cookie_secure,
+        samesite="lax",
+    )
+    response.delete_cookie(
+        REFRESH_COOKIE_NAME,
+        path="/api/v1/auth",
+        secure=settings.cookie_secure,
+        samesite="lax",
+    )
+    response.delete_cookie(
+        CSRF_COOKIE_NAME,
+        path="/",
+        secure=settings.cookie_secure,
+        samesite="lax",
     )

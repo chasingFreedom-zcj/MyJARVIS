@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID
 
@@ -14,10 +15,16 @@ class InvalidAccessTokenError(Exception):
     pass
 
 
-async def resolve_current_user(
-    session: AsyncSession,
+@dataclass(frozen=True)
+class AuthContext:
+    user: User
+    auth_session: AuthSession
+
+
+async def resolve_auth_context(
+    db: AsyncSession,
     access_token: str,
-) -> User:
+) -> AuthContext:
     try:
         payload = decode_access_token(access_token)
         user_id = UUID(str(payload["sub"]))
@@ -29,19 +36,30 @@ async def resolve_current_user(
         raise InvalidAccessTokenError
 
     now = datetime.now(UTC)
-    user = await session.scalar(
-        select(User)
+    result = await db.execute(
+        select(User, AuthSession)
         .join(AuthSession, AuthSession.user_id == User.id)
         .where(
             User.id == user_id,
             User.status == UserStatus.ACTIVE,
             AuthSession.id == session_id,
+            AuthSession.user_id == user_id,
             AuthSession.status == AuthSessionStatus.ACTIVE,
             AuthSession.revoked_at.is_(None),
             AuthSession.expires_at > now,
         )
     )
-    if user is None:
+    row = result.one_or_none()
+    if row is None:
         raise InvalidAccessTokenError
 
-    return user
+    user, auth_session = row
+    return AuthContext(user=user, auth_session=auth_session)
+
+
+async def resolve_current_user(
+    db: AsyncSession,
+    access_token: str,
+) -> User:
+    context = await resolve_auth_context(db, access_token)
+    return context.user
