@@ -6,6 +6,7 @@ from app.core.logging import configure_logging
 from app.middleware.request_context import RequestContextMiddleware
 from app.routers.auth import router as auth_router
 from app.routers.health import router as health_router
+from app.routers.me import router as me_router
 
 configure_logging(settings.log_level)
 
@@ -24,3 +25,4 @@ async def root():
 
 app.include_router(health_router)
 app.include_router(auth_router)
+app.include_router(me_router)
