@@ -8,6 +8,7 @@ from app.models.auth_session import AuthSession
 from app.models.goal import Goal
 from app.models.plan import Plan
 from app.models.user import User
+from app.services.tokens import hash_token
 
 
 async def create_user(
@@ -37,12 +38,17 @@ async def create_auth_session(
     *,
     status: str = "active",
     expires_at: datetime | None = None,
+    refresh_token: str | None = None,
+    csrf_token: str | None = None,
 ) -> AuthSession:
+    raw_refresh_token = refresh_token or token_hex(32)
+    raw_csrf_token = csrf_token or token_hex(32)
+
     auth_session = AuthSession(
         id=uuid4(),
         user_id=user.id,
-        refresh_token_hash=token_hex(32),
-        csrf_token_hash=token_hex(32),
+        refresh_token_hash=hash_token(raw_refresh_token),
+        csrf_token_hash=hash_token(raw_csrf_token),
         rotation_counter=0,
         status=status,
         device_label="pytest",

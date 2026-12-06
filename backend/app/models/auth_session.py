@@ -78,6 +78,10 @@ class AuthSession(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ),
         Index("ix_auth_sessions_user_status", "user_id", "status"),
         Index("ix_auth_sessions_expires_at", "expires_at"),
+        Index(
+            "ix_auth_sessions_previous_refresh_hash",
+            "previous_refresh_token_hash",
+        ),
     )
 
     user_id: Mapped[UUID] = mapped_column(

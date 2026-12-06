@@ -14,8 +14,15 @@ from app.schemas.auth import (
     UserPublic,
 )
 from app.services.auth_context import AuthContext
+from app.services.auth_cookies import clear_auth_cookies, set_auth_cookies
 from app.services.login import InvalidCredentialsError, authenticate_user
 from app.services.logout import revoke_auth_session
+from app.services.refresh import (
+    InvalidCsrfTokenError,
+    InvalidRefreshTokenError,
+    RefreshTokenReuseError,
+    rotate_refresh_token,
+)
 from app.services.registration import (
     EmailAlreadyRegisteredError,
     register_user_account,
@@ -137,21 +144,69 @@ async def logout(
         await db.rollback()
         raise
 
-    response.delete_cookie(
-        ACCESS_COOKIE_NAME,
-        path="/",
-        secure=settings.cookie_secure,
-        samesite="lax",
+    clear_auth_cookies(response)
+
+
+@router.post(
+    "/refresh",
+    response_model=LoginResponse,
+)
+async def refresh(
+    request: Request,
+    response: Response,
+    db: AsyncSession = Depends(get_database),
+):
+    refresh_token = request.cookies.get(REFRESH_COOKIE_NAME)
+    if not refresh_token:
+        clear_auth_cookies(response)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="刷新会话无效或已过期",
+        )
+
+    try:
+        result = await rotate_refresh_token(
+            db,
+            refresh_token=refresh_token,
+            csrf_header_token=request.headers.get("x-csrf-token"),
+            csrf_cookie_token=request.cookies.get(CSRF_COOKIE_NAME),
+            ip_address=request.client.host if request.client else None,
+            user_agent=request.headers.get("user-agent"),
+        )
+        await db.commit()
+    except RefreshTokenReuseError as exc:
+        await db.commit()
+        clear_auth_cookies(response)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="检测到刷新令牌重放，会话已撤销",
+        ) from exc
+    except InvalidCsrfTokenError as exc:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="CSRF 校验失败",
+        ) from exc
+    except InvalidRefreshTokenError as exc:
+        await db.rollback()
+        clear_auth_cookies(response)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="刷新会话无效或已过期",
+        ) from exc
+
+    now = datetime.now(UTC)
+    set_auth_cookies(
+        response,
+        access_token=result.access_token,
+        refresh_token=result.refresh_token,
+        csrf_token=result.csrf_token,
+        access_expires_at=result.access_expires_at,
+        refresh_expires_at=result.refresh_expires_at,
+        now=now,
     )
-    response.delete_cookie(
-        REFRESH_COOKIE_NAME,
-        path="/api/v1/auth",
-        secure=settings.cookie_secure,
-        samesite="lax",
-    )
-    response.delete_cookie(
-        CSRF_COOKIE_NAME,
-        path="/",
-        secure=settings.cookie_secure,
-        samesite="lax",
+
+    return LoginResponse(
+        user=result.user,
+        access_token_expires_at=result.access_expires_at,
     )
