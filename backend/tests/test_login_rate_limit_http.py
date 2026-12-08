@@ -24,7 +24,7 @@ async def override_database() -> AsyncIterator[object]:
 def test_login_returns_429_when_rate_limited(client: TestClient) -> None:
     def override_rate_limiter() -> DenyingRateLimiter:
         return DenyingRateLimiter()
-    
+
     app.dependency_overrides[get_database] = override_database
     app.dependency_overrides[get_login_rate_limiter] = override_rate_limiter
 
