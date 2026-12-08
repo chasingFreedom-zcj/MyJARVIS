@@ -1,12 +1,13 @@
+import logging
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import settings
 from app.db.session import get_database
 from app.dependencies.auth import require_csrf
+from app.dependencies.rate_limit import get_login_rate_limiter
 from app.schemas.auth import (
     LoginRequest,
     LoginResponse,
@@ -17,6 +18,10 @@ from app.services.auth_context import AuthContext
 from app.services.auth_cookies import clear_auth_cookies, set_auth_cookies
 from app.services.login import InvalidCredentialsError, authenticate_user
 from app.services.logout import revoke_auth_session
+from app.services.rate_limit import (
+    LoginRateLimiter,
+    RateLimitUnavailableError,
+)
 from app.services.refresh import (
     InvalidCsrfTokenError,
     InvalidRefreshTokenError,
@@ -28,12 +33,12 @@ from app.services.registration import (
     register_user_account,
 )
 from app.services.tokens import (
-    ACCESS_COOKIE_NAME,
     CSRF_COOKIE_NAME,
     REFRESH_COOKIE_NAME,
 )
 
 router = APIRouter(prefix="/api/v1/auth", tags=["Authentication"])
+logger = logging.getLogger(__name__)
 
 
 @router.post(
@@ -74,52 +79,79 @@ async def login(
     request: Request,
     response: Response,
     db: AsyncSession = Depends(get_database),
+    rate_limiter: LoginRateLimiter = Depends(get_login_rate_limiter),
 ):
+    ip_address = request.client.host if request.client else None
+    email = str(data.email)
+
+    try:
+        decision = await rate_limiter.check(
+            email=email,
+            ip_address=ip_address,
+        )
+    except RateLimitUnavailableError as exc:
+        logger.exception("login_rate_limit_unavailable")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="登录服务暂时不可用",
+        ) from exc
+
+    if not decision.allowed:
+        retry_after = max(decision.retry_after_seconds, 1)
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="登录尝试过多，请稍后再试",
+            headers={"Retry-After": str(retry_after)},
+        )
+
     try:
         result = await authenticate_user(
             db,
             data,
-            ip_address=request.client.host if request.client else None,
+            ip_address=ip_address,
             user_agent=request.headers.get("user-agent"),
+        )
+        await rate_limiter.reset(
+            email=email,
+            ip_address=ip_address,
         )
         await db.commit()
     except InvalidCredentialsError as exc:
         await db.rollback()
+
+        try:
+            await rate_limiter.record_failure(
+                email=email,
+                ip_address=ip_address,
+            )
+        except RateLimitUnavailableError as limit_exc:
+            logger.exception("login_rate_limit_unavailable")
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="登录服务暂时不可用",
+            ) from limit_exc
+
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="邮箱或密码错误",
         ) from exc
+    except RateLimitUnavailableError as exc:
+        await db.rollback()
+        logger.exception("login_rate_limit_unavailable")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="登录服务暂时不可用",
+        ) from exc
 
     now = datetime.now(UTC)
-    access_max_age = int((result.access_expires_at - now).total_seconds())
-    refresh_max_age = int((result.refresh_expires_at - now).total_seconds())
-
-    response.set_cookie(
-        key=ACCESS_COOKIE_NAME,
-        value=result.access_token,
-        max_age=access_max_age,
-        httponly=True,
-        secure=settings.cookie_secure,
-        samesite="lax",
-        path="/",
-    )
-    response.set_cookie(
-        key=REFRESH_COOKIE_NAME,
-        value=result.refresh_token,
-        max_age=refresh_max_age,
-        httponly=True,
-        secure=settings.cookie_secure,
-        samesite="lax",
-        path="/api/v1/auth",
-    )
-    response.set_cookie(
-        key=CSRF_COOKIE_NAME,
-        value=result.csrf_token,
-        max_age=refresh_max_age,
-        httponly=False,
-        secure=settings.cookie_secure,
-        samesite="lax",
-        path="/",
+    set_auth_cookies(
+        response,
+        access_token=result.access_token,
+        refresh_token=result.refresh_token,
+        csrf_token=result.csrf_token,
+        access_expires_at=result.access_expires_at,
+        refresh_expires_at=result.refresh_expires_at,
+        now=now,
     )
 
     return LoginResponse(
