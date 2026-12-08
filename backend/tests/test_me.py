@@ -53,18 +53,14 @@ async def test_me_isolates_authenticated_user(db_session: AsyncSession) -> None:
             transport=transport,
             base_url="http://testserver",
         ) as client:
-            response_a = await client.get(
-                "/api/v1/me",
-                cookies={ACCESS_COOKIE_NAME: token_a},
-            )
-            response_b = await client.get(
-                "/api/v1/me",
-                cookies={ACCESS_COOKIE_NAME: token_b},
-            )
-            mismatched_response = await client.get(
-                "/api/v1/me",
-                cookies={ACCESS_COOKIE_NAME: mismatched_token},
-            )
+            client.cookies.set(ACCESS_COOKIE_NAME, token_a)
+            response_a = await client.get("/api/v1/me")
+
+            client.cookies.set(ACCESS_COOKIE_NAME, token_b)
+            response_b = await client.get("/api/v1/me")
+
+            client.cookies.set(ACCESS_COOKIE_NAME, mismatched_token)
+            mismatched_response = await client.get("/api/v1/me")
     finally:
         app.dependency_overrides.clear()
 
@@ -106,10 +102,8 @@ async def test_me_rejects_revoked_session(
             transport=ASGITransport(app=app),
             base_url="http://testserver",
         ) as client:
-            response = await client.get(
-                "/api/v1/me",
-                cookies={ACCESS_COOKIE_NAME: token},
-            )
+            client.cookies.set(ACCESS_COOKIE_NAME, token)
+            response = await client.get("/api/v1/me")
     finally:
         app.dependency_overrides.clear()
 

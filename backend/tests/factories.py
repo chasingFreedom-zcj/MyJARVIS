@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.auth_session import AuthSession
 from app.models.goal import Goal
 from app.models.plan import Plan
+from app.models.profile import UserProfile
 from app.models.user import User
 from app.services.tokens import hash_token
 
@@ -100,3 +101,20 @@ async def create_plan(
     session.add(plan)
     await session.flush()
     return plan
+
+
+async def create_profile(
+    session: AsyncSession,
+    user: User,
+    *,
+    headline: str | None = None,
+    summary: str | None = None,
+) -> UserProfile:
+    profile = UserProfile(
+        user_id=user.id,
+        headline=headline,
+        summary=summary,
+    )
+    session.add(profile)
+    await session.flush()
+    return profile

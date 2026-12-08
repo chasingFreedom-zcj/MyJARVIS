@@ -20,8 +20,8 @@ os.environ.setdefault(
     "test-only-jwt-secret-that-is-not-used-outside-tests",
 )
 
-from app.db.session import AsyncSessionLocal, engine
-from app.main import app
+from app.db.session import engine  # noqa: E402
+from app.main import app  # noqa: E402
 
 
 @pytest.fixture
@@ -32,12 +32,19 @@ def client() -> Generator[TestClient, None, None]:
 
 @pytest.fixture
 async def db_session() -> AsyncGenerator[AsyncSession, None]:
-    async with AsyncSessionLocal() as session:
-        transaction = await session.begin()
+    async with engine.connect() as connection:
+        outer_transaction = await connection.begin()
+        session = AsyncSession(
+            bind=connection,
+            join_transaction_mode="create_savepoint",
+            expire_on_commit=False,
+        )
+
         try:
             yield session
         finally:
-            try:
-                await transaction.rollback()
-            finally:
-                await engine.dispose()
+            await session.close()
+            if outer_transaction.is_active:
+                await outer_transaction.rollback()
+
+    await engine.dispose()
