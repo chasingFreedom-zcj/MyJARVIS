@@ -26,6 +26,10 @@ class Settings(BaseSettings):
     refresh_token_ttl_days: int = 30
     cookie_secure: bool = False
 
+    login_rate_limit_email_attempts: int = 5
+    login_rate_limit_ip_attempts: int = 20
+    login_rate_limit_window_seconds: int = 900
+
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",
         env_file_encoding="utf-8",
