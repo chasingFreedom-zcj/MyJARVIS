@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import date
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
@@ -82,11 +83,11 @@ class Goal(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         default=dict,
         server_default=text("'{}'::jsonb"),
     )
-    start_date: Mapped[Date | None] = mapped_column(
+    start_date: Mapped[date | None] = mapped_column(
         Date,
         nullable=True,
     )
-    deadline: Mapped[Date | None] = mapped_column(
+    deadline: Mapped[date | None] = mapped_column(
         Date,
         nullable=True,
     )
