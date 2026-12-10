@@ -5,9 +5,11 @@ from uuid import uuid4
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.auth_session import AuthSession
+from app.models.follow_up_schedule import FollowUpSchedule
 from app.models.goal import Goal
 from app.models.plan import Plan
 from app.models.profile import UserProfile
+from app.models.task import Task
 from app.models.user import User
 from app.services.tokens import hash_token
 
@@ -118,3 +120,64 @@ async def create_profile(
     session.add(profile)
     await session.flush()
     return profile
+
+
+async def create_task(
+    session: AsyncSession,
+    user: User,
+    plan: Plan,
+    *,
+    title: str = "测试任务",
+    status: str = "todo",
+    progress: int = 0,
+) -> Task:
+    if status == "todo":
+        progress = 0
+    elif status == "done":
+        progress = 100
+
+    task = Task(
+        id=uuid4(),
+        user_id=user.id,
+        plan_id=plan.id,
+        milestone_id=None,
+        title=title,
+        completion_criteria="完成结果可以独立验证",
+        estimated_minutes=None,
+        progress=progress,
+        status=status,
+    )
+    session.add(task)
+    await session.flush()
+    return task
+
+
+async def create_follow_up_schedule(
+    session: AsyncSession,
+    user: User,
+    plan: Plan,
+    *,
+    status: str = "paused",
+) -> FollowUpSchedule:
+    schedule = FollowUpSchedule(
+        id=uuid4(),
+        user_id=user.id,
+        plan_id=plan.id,
+        name="测试跟进安排",
+        timezone="Asia/Shanghai",
+        cadence={
+            "kind": "daily",
+            "local": "20:00",
+        },
+        preferred_channel="web_push",
+        fallback_channels=["email"],
+        quiet_hours={
+            "start": "22:30",
+            "end": "7:30",
+        },
+        status=status,
+        next_due_at=(datetime.now(UTC) + timedelta(hours=1) if status == "active" else None),
+    )
+    session.add(schedule)
+    await session.flush()
+    return schedule

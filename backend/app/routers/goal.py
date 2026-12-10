@@ -15,9 +15,11 @@ from app.schemas.goal import (
 )
 from app.services.goal import (
     GoalDateRangeError,
+    GoalTransitionError,
     create_goal,
     get_goal,
     list_goals,
+    transition_goal,
     update_goal,
 )
 
@@ -112,3 +114,102 @@ async def patch_goal(
     await db.commit()
     await db.refresh(goal)
     return goal
+
+
+async def _apply_goal_status(
+    goal_id: UUID,
+    target_status: GoalStatus,
+    current_user: User,
+    db: AsyncSession,
+):
+    try:
+        goal = await transition_goal(
+            db,
+            current_user.id,
+            goal_id,
+            target_status,
+        )
+    except GoalTransitionError as exc:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="目标仍有未完成任务",
+        ) from exc
+
+    if goal is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="目标不存在",
+        )
+
+    await db.commit()
+    await db.refresh(goal)
+    return goal
+
+
+@router.post(
+    "/{goal_id}/pause",
+    response_model=GoalResponse,
+)
+async def pause_goal(
+    goal_id: UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_database),
+):
+    return await _apply_goal_status(
+        goal_id,
+        GoalStatus.PAUSED,
+        current_user,
+        db,
+    )
+
+
+@router.post(
+    "/{goal_id}/resume",
+    response_model=GoalResponse,
+)
+async def resume_goal(
+    goal_id: UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_database),
+):
+    return await _apply_goal_status(
+        goal_id,
+        GoalStatus.ACTIVE,
+        current_user,
+        db,
+    )
+
+
+@router.post(
+    "/{goal_id}/complete",
+    response_model=GoalResponse,
+)
+async def complete_goal(
+    goal_id: UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_database),
+):
+    return await _apply_goal_status(
+        goal_id,
+        GoalStatus.COMPLETED,
+        current_user,
+        db,
+    )
+
+
+@router.post(
+    "/{goal_id}/cancel",
+    response_model=GoalResponse,
+)
+async def cancel_goal(
+    goal_id: UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_database),
+):
+    return await _apply_goal_status(
+        goal_id,
+        GoalStatus.CANCELLED,
+        current_user,
+        db,
+    )
