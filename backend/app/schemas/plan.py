@@ -100,3 +100,25 @@ class PlanDraftCreatedResponse(BaseModel):
 class PlanListResponse(BaseModel):
     total: int
     items: list[PlanResponse]
+
+
+class PlanVersionSummaryResponse(BaseModel):
+    id: UUID
+    version_number: int
+    change_type: PlanVersionChangeType
+    created_by: PlanVersionCreatedBy
+    status: PlanVersionStatus
+    confirmed_at: datetime | None
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class PlanDetailResponse(BaseModel):
+    plan: PlanResponse
+    current_version: PlanVersionSummaryResponse | None
+
+
+class PlanVersionListResponse(BaseModel):
+    total: int
+    items: list[PlanVersionSummaryResponse]

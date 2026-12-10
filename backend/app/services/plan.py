@@ -112,3 +112,105 @@ async def list_plans_for_goal(
     total = await db.scalar(select(func.count()).select_from(Plan).where(*filters))
     result = await db.execute(select(Plan).where(*filters).order_by(Plan.created_at.desc()))
     return list(result.scalars().all()), int(total or 0)
+
+
+async def get_plan(
+    db: AsyncSession,
+    user_id: UUID,
+    plan_id: UUID,
+) -> Plan | None:
+    return await db.scalar(
+        select(Plan).where(
+            Plan.id == plan_id,
+            Plan.user_id == user_id,
+        )
+    )
+
+
+async def get_current_plan_version(
+    db: AsyncSession,
+    user_id: UUID,
+    plan_id: UUID,
+) -> PlanVersion | None:
+    active_version = await db.scalar(
+        select(PlanVersion)
+        .where(
+            PlanVersion.plan_id == plan_id,
+            PlanVersion.user_id == user_id,
+            PlanVersion.status == PlanVersionStatus.ACTIVE,
+        )
+        .order_by(PlanVersion.version_number.desc())
+        .limit(1)
+    )
+    if active_version is not None:
+        return active_version
+
+    return await db.scalar(
+        select(PlanVersion)
+        .where(
+            PlanVersion.plan_id == plan_id,
+            PlanVersion.user_id == user_id,
+        )
+        .order_by(PlanVersion.version_number.desc())
+        .limit(1)
+    )
+
+
+async def get_plan_detail(
+    db: AsyncSession,
+    user_id: UUID,
+    plan_id: UUID,
+) -> tuple[Plan, PlanVersion | None] | None:
+    plan = await get_plan(db, user_id, plan_id)
+    if plan is None:
+        return None
+
+    current_version = await get_current_plan_version(
+        db,
+        user_id,
+        plan_id,
+    )
+    return plan, current_version
+
+
+async def list_plan_versions(
+    db: AsyncSession,
+    user_id: UUID,
+    plan_id: UUID,
+) -> tuple[list[PlanVersion], int] | None:
+    plan = await get_plan(db, user_id, plan_id)
+    if plan is None:
+        return None
+
+    total = await db.scalar(
+        select(func.count())
+        .select_from(PlanVersion)
+        .where(
+            PlanVersion.plan_id == plan_id,
+            PlanVersion.user_id == user_id,
+        )
+    )
+    result = await db.execute(
+        select(PlanVersion)
+        .where(
+            PlanVersion.plan_id == plan_id,
+            PlanVersion.user_id == user_id,
+        )
+        .order_by(PlanVersion.version_number.desc())
+    )
+    return list(result.scalars().all()), int(total or 0)
+
+
+async def get_plan_version(
+    db: AsyncSession,
+    user_id: UUID,
+    plan_id: UUID,
+    version_id: UUID,
+) -> PlanVersion | None:
+    return await db.scalar(
+        select(PlanVersion).where(
+            PlanVersion.id == version_id,
+            PlanVersion.plan_id == plan_id,
+            PlanVersion.user_id == user_id,
+        )
+    )
